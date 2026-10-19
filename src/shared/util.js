@@ -89,6 +89,7 @@ const AnnotationEditorType = {
   POPUP: 16,
   SIGNATURE: 101,
   COMMENT: 102,
+  SIGNATURE_FIELD: 103,
 };
 
 const AnnotationEditorParamsType = {

@@ -324,6 +324,9 @@ pdfjs-editor-comment-button-label = Comment
 pdfjs-editor-signature-button =
     .title = Add signature
 pdfjs-editor-signature-button-label = Add signature
+pdfjs-editor-signature-field-button =
+    .title = Add digital signature placeholder
+pdfjs-editor-signature-field-button-label = Add digital signature placeholder
 
 ## Default editor aria labels
 
@@ -342,6 +345,12 @@ pdfjs-editor-signature-editor1 =
 
 pdfjs-editor-stamp-editor =
     .aria-label = Image editor
+
+pdfjs-editor-signature-field-editor =
+    .aria-label = Digital signature placeholder
+
+# Text displayed inside a digital signature placeholder.
+pdfjs-editor-signature-field-label = Signature
 
 ## Remove button for the various kind of editor.
 

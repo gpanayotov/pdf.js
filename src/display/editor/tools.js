@@ -805,6 +805,13 @@ class AnnotationEditorUIManager {
 
   #signatureManager = null;
 
+  /**
+   * The name to use for a new signature field (digital signature placeholder).
+   * If empty, a name like `Signature_N` is generated when saving.
+   * @type {string}
+   */
+  signaturePlaceholderName = "";
+
   #pageColors = null;
 
   #showAllStates = null;

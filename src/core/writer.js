@@ -310,17 +310,52 @@ async function updateAcroform({
   hasXfaDatasetsEntry,
   xfaDatasetsRef,
   needAppearances,
+  newSigFieldRefs,
+  rootRef,
   changes,
 }) {
   if (hasXfa && !hasXfaDatasetsEntry && !xfaDatasetsRef) {
     warn("XFA - Cannot save it");
   }
 
-  if (!needAppearances && (!hasXfa || !xfaDatasetsRef || hasXfaDatasetsEntry)) {
+  const hasNewSigFields = newSigFieldRefs?.length > 0;
+  if (
+    !needAppearances &&
+    !hasNewSigFields &&
+    (!hasXfa || !xfaDatasetsRef || hasXfaDatasetsEntry)
+  ) {
     return;
   }
 
-  const dict = acroForm.clone();
+  const hasAcroForm = acroForm instanceof Dict;
+  if (!hasAcroForm && !hasNewSigFields) {
+    return;
+  }
+  const dict = hasAcroForm ? acroForm.clone() : new Dict(xref);
+
+  if (hasNewSigFields) {
+    const fields = dict.get("Fields");
+    dict.set("Fields", [
+      ...(Array.isArray(fields) ? fields : []),
+      ...newSigFieldRefs,
+    ]);
+    // Bit 1: SignaturesExist (see 12.7.3, Table 225).
+    const sigFlags = dict.get("SigFlags");
+    dict.set("SigFlags", (Number.isInteger(sigFlags) ? sigFlags : 0) | 1);
+
+    if (!(acroFormRef instanceof Ref)) {
+      // The AcroForm is either missing or inlined in the catalog, so we need
+      // to update the catalog to reference the new AcroForm dictionary.
+      if (!(rootRef instanceof Ref)) {
+        warn("Cannot add the signature fields: no catalog.");
+        return;
+      }
+      acroFormRef = xref.getNewTemporaryRef();
+      const catalog = changes.get(rootRef)?.data || xref.fetch(rootRef).clone();
+      catalog.set("AcroForm", acroFormRef);
+      changes.put(rootRef, { data: catalog });
+    }
+  }
 
   if (hasXfa && !hasXfaDatasetsEntry) {
     // We've a XFA array which doesn't contain a datasets entry.
@@ -506,6 +541,7 @@ async function incrementalUpdate({
   needAppearances,
   acroFormRef = null,
   acroForm = null,
+  newSigFieldRefs = null,
   xfaData = null,
   useXrefStream = false,
 }) {
@@ -517,6 +553,8 @@ async function incrementalUpdate({
     hasXfaDatasetsEntry,
     xfaDatasetsRef,
     needAppearances,
+    newSigFieldRefs,
+    rootRef: xrefInfo.rootRef,
     changes,
   });
 

@@ -705,6 +705,7 @@ const PDFViewerApplication = {
       enableHighlightFloatingButton: AppOptions.get(
         "enableHighlightFloatingButton"
       ),
+      signaturePlaceholderName: AppOptions.get("signaturePlaceholderName"),
       enableUpdatedAddImage: AppOptions.get("enableUpdatedAddImage"),
       enableNewAltTextWhenAddingImage: AppOptions.get(
         "enableNewAltTextWhenAddingImage"
@@ -780,6 +781,14 @@ const PDFViewerApplication = {
         const editorSignatureButton = appConfig.toolbar?.editorSignatureButton;
         if (editorSignatureButton && AppOptions.get("enableSignatureEditor")) {
           editorSignatureButton.parentElement.hidden = false;
+        }
+        const editorSignatureFieldButton =
+          appConfig.toolbar?.editorSignatureFieldButton;
+        if (
+          editorSignatureFieldButton &&
+          AppOptions.get("enableAddingDigitalSignaturePlaceholder")
+        ) {
+          editorSignatureFieldButton.parentElement.hidden = false;
         }
         const editorCommentButton = appConfig.toolbar?.editorCommentButton;
         if (editorCommentButton && AppOptions.get("enableComment")) {

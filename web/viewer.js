@@ -68,6 +68,9 @@ function getViewerConfiguration() {
         "editorStampParamsToolbar"
       ),
       editorSignatureButton: document.getElementById("editorSignatureButton"),
+      editorSignatureFieldButton: document.getElementById(
+        "editorSignatureFieldButton"
+      ),
       editorSignatureParamsToolbar: document.getElementById(
         "editorSignatureParamsToolbar"
       ),

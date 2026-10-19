@@ -3702,6 +3702,110 @@ describe("api", function () {
       await loadingTask.destroy();
     });
 
+    it("write new signature fields in a pdf without AcroForm, save the pdf and check the fields", async function () {
+      let loadingTask = getDocument(buildGetDocumentParams("tracemonkey.pdf"));
+      let pdfDoc = await loadingTask.promise;
+      expect(await pdfDoc.getFieldObjects()).toBeNull();
+
+      for (let i = 0; i < 2; i++) {
+        pdfDoc.annotationStorage.setValue(`pdfjs_internal_editor_${i}`, {
+          annotationType: AnnotationEditorType.SIGNATURE_FIELD,
+          rect: [100, 100 + 100 * i, 300, 150 + 100 * i],
+          rotation: 0,
+          pageIndex: i,
+          fieldName: null,
+        });
+      }
+
+      let data = await pdfDoc.saveDocument();
+      await loadingTask.destroy();
+
+      const text = new TextDecoder().decode(data);
+      expect(text).toMatch(/\/FT \/Sig/);
+      expect(text).toMatch(/\/SigFlags 1/);
+
+      loadingTask = getDocument({ data });
+      pdfDoc = await loadingTask.promise;
+      let fieldObjects = await pdfDoc.getFieldObjects();
+      expect([...fieldObjects.keys()].sort()).toEqual([
+        "Signature_1",
+        "Signature_2",
+      ]);
+      expect(fieldObjects.get("Signature_1")[0].type).toEqual("signature");
+      expect(fieldObjects.get("Signature_1")[0].page).toEqual(0);
+      expect(fieldObjects.get("Signature_2")[0].page).toEqual(1);
+
+      // Add a new field in the saved pdf: the existing names must be skipped.
+      pdfDoc.annotationStorage.setValue("pdfjs_internal_editor_2", {
+        annotationType: AnnotationEditorType.SIGNATURE_FIELD,
+        rect: [100, 400, 300, 450],
+        rotation: 0,
+        pageIndex: 0,
+        fieldName: "Signature_1",
+      });
+      data = await pdfDoc.saveDocument();
+      await loadingTask.destroy();
+
+      loadingTask = getDocument({ data });
+      pdfDoc = await loadingTask.promise;
+      fieldObjects = await pdfDoc.getFieldObjects();
+      expect([...fieldObjects.keys()].sort()).toEqual([
+        "Signature_1",
+        "Signature_2",
+        "Signature_3",
+      ]);
+
+      await loadingTask.destroy();
+    });
+
+    it("write new signature fields in a pdf with an AcroForm, save the pdf and check the fields", async function () {
+      let loadingTask = getDocument(buildGetDocumentParams("js-authors.pdf"));
+      let pdfDoc = await loadingTask.promise;
+
+      pdfDoc.annotationStorage.setValue("pdfjs_internal_editor_0", {
+        annotationType: AnnotationEditorType.SIGNATURE_FIELD,
+        rect: [100, 100, 300, 150],
+        rotation: 0,
+        pageIndex: 0,
+        fieldName: "MySignature",
+      });
+      pdfDoc.annotationStorage.setValue("pdfjs_internal_editor_1", {
+        annotationType: AnnotationEditorType.SIGNATURE_FIELD,
+        rect: [100, 200, 300, 250],
+        rotation: 0,
+        pageIndex: 0,
+        fieldName: "MySignature",
+      });
+      pdfDoc.annotationStorage.setValue("pdfjs_internal_editor_2", {
+        annotationType: AnnotationEditorType.SIGNATURE_FIELD,
+        rect: [100, 300, 300, 350],
+        rotation: 0,
+        pageIndex: 0,
+        // This name is already used by a text field.
+        fieldName: "Text1",
+      });
+
+      const data = await pdfDoc.saveDocument();
+      await loadingTask.destroy();
+
+      loadingTask = getDocument({ data });
+      pdfDoc = await loadingTask.promise;
+      const fieldObjects = await pdfDoc.getFieldObjects();
+      expect([...fieldObjects.keys()].sort()).toEqual([
+        "Button1",
+        "MySignature",
+        "Signature_1",
+        "Signature_2",
+        "Text1",
+      ]);
+      expect(fieldObjects.get("Text1")[0].type).toEqual("text");
+      for (const name of ["MySignature", "Signature_1", "Signature_2"]) {
+        expect(fieldObjects.get(name)[0].type).toEqual("signature");
+      }
+
+      await loadingTask.destroy();
+    });
+
     it("edit and write an existing annotation, save the pdf and check that the Annot array doesn't contain dup entries", async function () {
       let loadingTask = getDocument(buildGetDocumentParams("issue14438.pdf"));
       let pdfDoc = await loadingTask.promise;

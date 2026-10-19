@@ -15,6 +15,7 @@
 
 import {
   AnnotationEditorPrefix,
+  AnnotationEditorType,
   assert,
   FormatError,
   info,
@@ -390,6 +391,12 @@ class Page {
       deletedAnnotations,
       existingAnnotations
     );
+
+    for (const annotation of annotations) {
+      if (annotation.annotationType === AnnotationEditorType.SIGNATURE_FIELD) {
+        annotation.pageRef = this.ref;
+      }
+    }
 
     const pageDict = this.pageDict;
     const annotationsArray = this.annotations.filter(
