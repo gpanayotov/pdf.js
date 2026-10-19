@@ -222,14 +222,26 @@ class SignatureFieldEditor extends AnnotationEditor {
     }
 
     // Let the embedder know that a placeholder has been placed on the page.
-    editor._uiManager._eventBus.dispatch("digitalsignatureplaceholderadded", {
-      source: editor,
-      id: editor.id,
-      pageNumber: parent.pageIndex + 1,
-      rect: editor.getPDFRect(),
-      fieldName: editor._uiManager.signaturePlaceholderName || null,
-    });
+    editor.#dispatchSignatureRequested();
     return editor;
+  }
+
+  #dispatchSignatureRequested() {
+    this._uiManager._eventBus.dispatch("digitalsignaturerequested", {
+      source: this,
+      id: this.id,
+      pageNumber: this.pageIndex + 1,
+      rect: this.getPDFRect(),
+      fieldName: this._uiManager.signaturePlaceholderName || null,
+    });
+  }
+
+  /** @inheritdoc */
+  dblclick(event) {
+    if (event.target.nodeName === "BUTTON") {
+      return;
+    }
+    this.#dispatchSignatureRequested();
   }
 
   /** @inheritdoc */
