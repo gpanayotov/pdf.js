@@ -212,16 +212,45 @@ class SignatureFieldEditor extends AnnotationEditor {
       pageHeight - minY,
     ];
 
-    return parent.createAndAddNewEditor(
+    const editor = parent.createAndAddNewEditor(
       { offsetX: 0, offsetY: 0 },
       /* isCentered = */ false,
       { rect }
     );
+    if (!editor) {
+      return null;
+    }
+
+    // Let the embedder know that a placeholder has been placed on the page.
+    editor._uiManager._eventBus.dispatch("digitalsignatureplaceholderadded", {
+      source: editor,
+      id: editor.id,
+      pageNumber: parent.pageIndex + 1,
+      rect: editor.getPDFRect(),
+      fieldName: editor._uiManager.signaturePlaceholderName || null,
+    });
+    return editor;
   }
 
   /** @inheritdoc */
   get isResizable() {
     return true;
+  }
+
+  /** @inheritdoc */
+  rebuild() {
+    if (!this.parent) {
+      return;
+    }
+    super.rebuild();
+    if (this.div === null) {
+      return;
+    }
+    if (!this.isAttachedToDOM) {
+      // At some point this editor was removed and we're rebuilding it,
+      // hence we must add it to its parent.
+      this.parent.add(this);
+    }
   }
 
   /** @inheritdoc */
