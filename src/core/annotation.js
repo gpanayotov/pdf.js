@@ -4224,12 +4224,16 @@ class SignatureWidgetAnnotation extends WidgetAnnotation {
   constructor(params) {
     super(params);
 
+    // The value of a signed field is the signature dictionary.
+    this.data.isSigned = this.data.fieldValue instanceof Dict;
     // Unset the fieldValue since it's (most likely) a `Dict` which is
     // non-serializable and will thus cause errors when sending annotations
     // to the main-thread (issue 10347).
     this.data.fieldValue = null;
     this.data.hasOwnCanvas = this.data.noRotate;
-    this.data.noHTML = !this.data.hasOwnCanvas;
+    // An unsigned field needs an HTML element in order to be able to request
+    // a signature (see `SignatureWidgetAnnotationElement`).
+    this.data.noHTML = !this.data.hasOwnCanvas && this.data.isSigned;
   }
 
   getFieldObject() {

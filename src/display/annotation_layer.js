@@ -1935,7 +1935,26 @@ class TextWidgetAnnotationElement extends WidgetAnnotationElement {
 
 class SignatureWidgetAnnotationElement extends WidgetAnnotationElement {
   constructor(parameters) {
-    super(parameters, { isRenderable: !!parameters.data.hasOwnCanvas });
+    super(parameters, {
+      isRenderable: !!parameters.data.hasOwnCanvas || !parameters.data.isSigned,
+    });
+  }
+
+  render() {
+    if (!this.data.isSigned) {
+      // Let the embedder know that the user wants to sign this empty field.
+      this.container.classList.add("emptySignatureField");
+      this.container.addEventListener("dblclick", () => {
+        this.linkService.eventBus?.dispatch("digitalsignaturerequested", {
+          source: this,
+          id: this.data.id,
+          pageNumber: this.parent.page.pageNumber,
+          rect: this.data.rect.slice(),
+          fieldName: this.data.fieldName,
+        });
+      });
+    }
+    return this.container;
   }
 }
 
