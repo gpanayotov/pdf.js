@@ -498,6 +498,16 @@ class AnnotationFactory {
             StampAnnotation.createNewAnnotation(xref, annotation, changes, {})
           );
           break;
+        case AnnotationEditorType.SIGNATURE_FIELD:
+          promises.push(
+            SignatureWidgetAnnotation.createNewAnnotation(
+              xref,
+              annotation,
+              changes,
+              {}
+            )
+          );
+          break;
       }
     }
 
@@ -4352,6 +4362,74 @@ class SignatureWidgetAnnotation extends WidgetAnnotation {
       page: this.data.pageIndex,
       type: "signature",
     };
+  }
+
+  static async createNewAnnotation(xref, annotation, changes, params) {
+    const annotationRef = (annotation.ref ||= xref.getNewTemporaryRef());
+
+    const ap = await this.createNewAppearanceStream(annotation, xref, params);
+    const apRef = xref.getNewTemporaryRef();
+    changes.put(apRef, { data: ap });
+
+    const annotationDict = this.createNewDict(annotation, xref, { apRef });
+    if (Number.isInteger(annotation.parentTreeId)) {
+      annotationDict.set("StructParent", annotation.parentTreeId);
+    }
+    changes.put(annotationRef, { data: annotationDict });
+
+    return { ref: annotationRef };
+  }
+
+  static createNewDict(annotation, xref, { apRef, ap }) {
+    const { fieldName, pageRef, rect, rotation } = annotation;
+    const widget = new Dict(xref);
+    widget.setIfName("Type", "Annot");
+    widget.setIfName("Subtype", "Widget");
+    widget.setIfName("FT", "Sig");
+    widget.set("T", stringToAsciiOrUTF16BE(fieldName));
+    widget.set("Rect", rect);
+    widget.set("F", 4); // Print.
+    widget.setIfDefined("P", pageRef);
+    if (rotation) {
+      const mk = new Dict(xref);
+      mk.set("R", rotation);
+      widget.set("MK", mk);
+    }
+
+    if (apRef || ap) {
+      const n = new Dict(xref);
+      widget.set("AP", n);
+      n.set("N", apRef || ap);
+    }
+
+    return widget;
+  }
+
+  static async createNewAppearanceStream(annotation, xref, params) {
+    const [x1, y1, x2, y2] = annotation.rect;
+    const width = x2 - x1;
+    const height = y2 - y1;
+    const lineWidth = 1;
+    // A light fill with a border, in order to make the placeholder visible.
+    const appearance = [
+      "q",
+      "0.9 0.95 1 rg",
+      "0.25 0.45 0.8 RG",
+      `${lineWidth} w`,
+      `${x1 + lineWidth / 2} ${y1 + lineWidth / 2} ${width - lineWidth} ${
+        height - lineWidth
+      } re B`,
+      "Q",
+    ].join("\n");
+
+    const appearanceStreamDict = new Dict(xref);
+    appearanceStreamDict.set("FormType", 1);
+    appearanceStreamDict.setIfName("Subtype", "Form");
+    appearanceStreamDict.setIfName("Type", "XObject");
+    appearanceStreamDict.set("BBox", annotation.rect);
+    appearanceStreamDict.set("Length", appearance.length);
+
+    return new StringStream(appearance, appearanceStreamDict);
   }
 }
 

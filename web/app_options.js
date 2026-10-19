@@ -312,6 +312,14 @@ const defaultOptions = new Map([
       ]
     : []),
   [
+    "enableAddingDigitalSignaturePlaceholder",
+    {
+      /** @type {boolean} */
+      value: false,
+      kind: OptionKind.VIEWER,
+    },
+  ],
+  [
     "enableAltText",
     {
       /** @type {boolean} */
@@ -671,6 +679,14 @@ const defaultOptions = new Map([
         ],
       ]
     : []),
+  [
+    "signaturePlaceholderName",
+    {
+      /** @type {string} */
+      value: "",
+      kind: OptionKind.VIEWER,
+    },
+  ],
   [
     "sidebarViewOnLoad",
     {

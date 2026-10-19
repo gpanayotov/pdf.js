@@ -92,6 +92,7 @@
       .inkEditor,
       .stampEditor,
       .signatureEditor,
+      .signatureFieldEditor,
       .commentPopup
     ) {
     pointer-events: auto;
@@ -103,7 +104,13 @@
 }
 
 .annotationEditorLayer
-  :is(.freeTextEditor, .inkEditor, .stampEditor, .signatureEditor) {
+  :is(
+    .freeTextEditor,
+    .inkEditor,
+    .stampEditor,
+    .signatureEditor,
+    .signatureFieldEditor
+  ) {
   position: absolute;
   background: transparent;
   z-index: 1;

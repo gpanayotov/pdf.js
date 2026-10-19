@@ -248,6 +248,8 @@ class PDFViewer {
 
   #enableHighlightFloatingButton = false;
 
+  #signaturePlaceholderName = "";
+
   #enablePermissions = false;
 
   #enableUpdatedAddImage = false;
@@ -354,6 +356,7 @@ class PDFViewer {
       options.annotationEditorHighlightColors || null;
     this.#enableHighlightFloatingButton =
       options.enableHighlightFloatingButton === true;
+    this.#signaturePlaceholderName = options.signaturePlaceholderName || "";
     this.#enableUpdatedAddImage = options.enableUpdatedAddImage === true;
     this.#enableNewAltTextWhenAddingImage =
       options.enableNewAltTextWhenAddingImage === true;
@@ -1033,6 +1036,8 @@ class PDFViewer {
                 ? window.isGECKOVIEW
                 : PDFJSDev.test("GECKOVIEW")
             );
+            this.#annotationEditorUIManager.signaturePlaceholderName =
+              this.#signaturePlaceholderName;
             eventBus.dispatch("annotationeditoruimanager", {
               source: this,
               uiManager: this.#annotationEditorUIManager,

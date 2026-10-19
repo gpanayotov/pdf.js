@@ -144,6 +144,18 @@ class Toolbar {
           },
         },
       },
+      {
+        element: options.editorSignatureFieldButton,
+        eventName: "switchannotationeditormode",
+        eventDetails: {
+          get mode() {
+            const { classList } = options.editorSignatureFieldButton;
+            return classList.contains("toggled")
+              ? AnnotationEditorType.NONE
+              : AnnotationEditorType.SIGNATURE_FIELD;
+          },
+        },
+      },
     ];
 
     // Bind the event listeners for click and various other actions.
@@ -330,6 +342,7 @@ class Toolbar {
       editorStampParamsToolbar,
       editorSignatureButton,
       editorSignatureParamsToolbar,
+      editorSignatureFieldButton,
     } = this.#opts;
 
     toggleExpandedBtn(
@@ -362,6 +375,10 @@ class Toolbar {
       mode === AnnotationEditorType.SIGNATURE,
       editorSignatureParamsToolbar
     );
+    toggleExpandedBtn(
+      editorSignatureFieldButton,
+      mode === AnnotationEditorType.SIGNATURE_FIELD
+    );
 
     editorCommentButton.disabled =
       editorFreeTextButton.disabled =
@@ -369,6 +386,7 @@ class Toolbar {
       editorInkButton.disabled =
       editorStampButton.disabled =
       editorSignatureButton.disabled =
+      editorSignatureFieldButton.disabled =
         mode === AnnotationEditorType.DISABLE;
   }
 

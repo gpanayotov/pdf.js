@@ -36,6 +36,7 @@ import { FreeTextEditor } from "./freetext.js";
 import { HighlightEditor } from "./highlight.js";
 import { InkEditor } from "./ink.js";
 import { SignatureEditor } from "./signature.js";
+import { SignatureFieldEditor } from "./signature_field.js";
 import { StampEditor } from "./stamp.js";
 
 /**
@@ -104,6 +105,7 @@ class AnnotationEditorLayer {
       StampEditor,
       HighlightEditor,
       SignatureEditor,
+      SignatureFieldEditor,
     ].map(type => [type._editorType, type])
   );
 
@@ -849,7 +851,8 @@ class AnnotationEditorLayer {
     if (
       currentMode === AnnotationEditorType.STAMP ||
       currentMode === AnnotationEditorType.POPUP ||
-      currentMode === AnnotationEditorType.SIGNATURE
+      currentMode === AnnotationEditorType.SIGNATURE ||
+      currentMode === AnnotationEditorType.SIGNATURE_FIELD
     ) {
       this.#uiManager.unselectAll();
       return;

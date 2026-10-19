@@ -15,6 +15,7 @@
 
 import {
   AbortException,
+  AnnotationEditorType,
   assert,
   createPromiseCapability,
   isNodeJS,
@@ -63,6 +64,56 @@ class WorkerTask {
       throw new Error("Worker task was terminated");
     }
   }
+}
+
+/**
+ * Give a unique name to each new signature field: the requested name if it's
+ * available, otherwise the first available `Signature_N` (N >= 1).
+ * @returns {Promise<Array<object>>} The new signature field annotations.
+ */
+async function resolveSignatureFieldNames(pdfManager, newAnnotationsByPage) {
+  const sigFields = [];
+  for (const pageIndex of [...newAnnotationsByPage.keys()].sort(
+    (a, b) => a - b
+  )) {
+    for (const annotation of newAnnotationsByPage.get(pageIndex)) {
+      if (
+        annotation.annotationType === AnnotationEditorType.SIGNATURE_FIELD &&
+        !annotation.deleted
+      ) {
+        sigFields.push(annotation);
+      }
+    }
+  }
+  if (sigFields.length === 0) {
+    return sigFields;
+  }
+
+  const usedNames = new Set();
+  const fieldObjects = await pdfManager
+    .ensureDoc("fieldObjects")
+    .catch(() => null);
+  for (const name of fieldObjects?.allFields?.keys() || []) {
+    // Add the name and all its ancestors (e.g. "a.b.c" -> "a", "a.b", "a.b.c").
+    const parts = name.split(".");
+    for (let i = 1; i <= parts.length; i++) {
+      usedNames.add(parts.slice(0, i).join("."));
+    }
+  }
+
+  let index = 1;
+  for (const annotation of sigFields) {
+    let name = annotation.fieldName;
+    if (!name || usedNames.has(name)) {
+      while (usedNames.has(`Signature_${index}`)) {
+        index++;
+      }
+      name = `Signature_${index}`;
+    }
+    usedNames.add(name);
+    annotation.fieldName = name;
+  }
+  return sigFields;
 }
 
 class WorkerMessageHandler {
@@ -897,6 +948,7 @@ class WorkerMessageHandler {
 
       const catalogRef = xref.trailer.getRaw("Root") || null;
       let structTreeRoot;
+      let sigFieldAnnotations = [];
 
       if (newAnnotationsByPage) {
         // Create annotation tags before flattening updates their references.
@@ -918,6 +970,11 @@ class WorkerMessageHandler {
         ) {
           structTreeRoot = _structTreeRoot;
         }
+
+        sigFieldAnnotations = await resolveSignatureFieldNames(
+          manager,
+          newAnnotationsByPage
+        );
 
         const imagePromises = AnnotationFactory.generateImages(
           annotationStorage.values(),
@@ -1067,6 +1124,13 @@ class WorkerMessageHandler {
         needAppearances,
         acroFormRef,
         acroForm: keptAcroForm,
+        // Flattened widgets aren't form fields anymore.
+        newSigFieldRefs:
+          flatten === true
+            ? null
+            : sigFieldAnnotations
+                .map(({ ref }) => ref)
+                .filter(ref => ref instanceof Ref),
         xfaData,
         // Preserve the XRef table/stream format.
         useXrefStream: isDict(xref.topDict, "XRef"),
